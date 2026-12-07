@@ -48,13 +48,13 @@ impl Sampler {
     }
 }
 
-pub fn format_rate(bytes_per_second: f64) -> String {
+pub fn format_rate(bytes_per_second: f64) -> (String, &'static str) {
     for (scale, unit) in [(1e9, "GB/s"), (1e6, "MB/s"), (1e3, "KB/s")] {
         if bytes_per_second >= scale {
-            return format!("{:.2} {unit}", bytes_per_second / scale);
+            return (format!("{:.2}", bytes_per_second / scale), unit);
         }
     }
-    format!("{bytes_per_second:.0} B/s")
+    (format!("{bytes_per_second:.0}"), "B/s")
 }
 
 #[cfg(test)]

@@ -8,7 +8,16 @@ including traffic on your local network. It reads byte counters without
 running a speed test or storing traffic history.
 
 Minimize the window to keep monitoring while the computer is awake.
-Close the window to quit. Stillane takes a fresh reading after a long pause.
+Select Widget to show both rates in a small window. Drag its title bar to
+move it, or use Alt+Space and M. Select Pin on top to keep it above other
+windows. Choose Desktop to return to the full view.
+
+Select Tray to hide the window and keep sampling. Hover over the Stillane
+tray icon for current rates. If the icon is hidden, open the taskbar's
+hidden icons menu. Click the icon to open Desktop, or right-click for
+Open Stillane, Show widget, and Quit.
+
+Close either window to quit. Stillane takes a fresh reading after a long pause.
 
 To remove Stillane, open Windows Settings, select Apps, then Installed apps.
 Find Stillane and select Uninstall.

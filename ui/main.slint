@@ -1,83 +1,228 @@
-import { Palette } from "std-widgets.slint";
+import { Button, CheckBox, Palette } from "std-widgets.slint";
 
-// Hallmark app scope. Two aligned live readings and one status line.
 global Theme {
     out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
-    out property <color> paper: dark ? #0f172a : #f8fafc;
-    out property <color> ink: dark ? #f8fafc : #1e293b;
-    out property <color> muted: dark ? #94a3b8 : #475569;
-    out property <color> line: dark ? #334155 : #cbd5e1;
-    out property <length> inset: 24px;
-    out property <length> gap: 18px;
-    out property <length> label-size: 14px;
-    out property <length> rate-size: 28px;
-    out property <string> ui-font: "Segoe UI";
-    out property <string> rate-font: "Consolas";
+    out property <color> canvas: dark ? #181c1f : #e9edef;
+    out property <color> panel: dark ? #22282b : #fafbf9;
+    out property <color> border: dark ? #414b50 : #c9d3d3;
+    out property <color> ink: dark ? #f4f7f3 : #192724;
+    out property <color> muted: dark ? #c4d0ca : #465751;
+    out property <color> down-fill: dark ? #223d37 : #d9f0e6;
+    out property <color> down-ink: dark ? #a8e5cc : #205745;
+    out property <color> up-fill: dark ? #402f2b : #f9e4d6;
+    out property <color> up-ink: dark ? #f4c6ad : #743f29;
+    out property <length> margin: 22px;
+    out property <length> gap: 12px;
+    out property <length> radius: 22px;
+    out property <string> font: "Segoe UI";
 }
 
-component Reading inherits VerticalLayout {
+export global LiveReading {
+    in property <string> download;
+    in property <string> download-unit;
+    in property <string> upload;
+    in property <string> upload-unit;
+    in property <string> status: "Reading network activity…";
+}
+
+component Reading inherits Rectangle {
     in property <string> label;
     in property <string> value;
-    spacing: 6px;
+    in property <string> unit;
+    in property <bool> incoming;
+    min-height: 125px;
+    background: root.incoming ? Theme.down-fill : Theme.up-fill;
+    border-color: Theme.border;
+    border-width: 1px;
+    border-radius: Theme.radius;
 
-    Text {
-        text: root.label;
-        color: Theme.muted;
-        font-size: Theme.label-size;
-        accessible-role: none;
-    }
+    VerticalLayout {
+        padding: 18px;
+        spacing: 10px;
 
-    Text {
-        text: root.value == "" ? "…" : root.value;
-        color: Theme.ink;
-        font-family: Theme.rate-font;
-        font-size: Theme.rate-size;
-        accessible-label: root.label + ", " + (root.value == "" ? "unavailable" : root.value);
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: 9px;
+                background: Theme.panel;
+                Text {
+                    text: root.incoming ? "↓" : "↑";
+                    color: root.incoming ? Theme.down-ink : Theme.up-ink;
+                    font-size: 17px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+            Text {
+                text: root.label;
+                color: root.incoming ? Theme.down-ink : Theme.up-ink;
+                font-size: 14px;
+                font-weight: 600;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Text {
+                text: root.value == "" ? "…" : root.value;
+                font-size: 38px;
+                font-weight: 600;
+                color: Theme.ink;
+                vertical-alignment: center;
+                accessible-label: root.label + ", " + (root.value == "" ? "unavailable" : root.value + " " + root.unit);
+            }
+            Text {
+                text: root.unit;
+                color: Theme.muted;
+                font-size: 14px;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
     }
 }
 
 export component MainWindow inherits Window {
     title: "Stillane";
-    background: Theme.paper;
-    default-font-family: Theme.ui-font;
-    preferred-width: 500px;
-    preferred-height: 214px;
-    min-height: 214px;
-    min-width: 300px;
-    in property <string> download;
-    in property <string> upload;
-    in property <string> status: "Reading network activity…";
+    background: Theme.canvas;
+    default-font-family: Theme.font;
+    preferred-width: 560px;
+    preferred-height: 242px;
+    min-width: 350px;
+    min-height: root.compact ? 385px : 242px;
+    private property <bool> compact: root.width < 460px;
+    in property <bool> tray-supported;
+    callback enter-tray();
+    callback enter-widget();
 
     VerticalLayout {
         x: 0px;
         y: 0px;
         width: parent.width;
         height: parent.height;
-        padding: Theme.inset;
+        padding: Theme.margin;
         spacing: Theme.gap;
+        alignment: start;
 
-        if root.width >= 420px: HorizontalLayout {
+        HorizontalLayout {
             spacing: Theme.gap;
-            Reading { label: "Download"; value: root.download; horizontal-stretch: 1; }
-            Reading { label: "Upload"; value: root.upload; horizontal-stretch: 1; }
+            Text {
+                text: "Network activity";
+                font-size: root.compact ? 18px : 26px;
+                font-weight: 600;
+                color: Theme.ink;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+            Button {
+                text: "Widget";
+                clicked => { root.enter-widget(); }
+            }
+            if root.tray-supported: Button {
+                text: "Tray";
+                clicked => { root.enter-tray(); }
+            }
         }
 
-        if root.width < 420px: VerticalLayout {
+        if !root.compact: HorizontalLayout {
             spacing: Theme.gap;
-            Reading { label: "Download"; value: root.download; }
-            Reading { label: "Upload"; value: root.upload; }
+            Reading { label: "Download"; value: LiveReading.download; unit: LiveReading.download-unit; incoming: true; horizontal-stretch: 1; }
+            Reading { label: "Upload"; value: LiveReading.upload; unit: LiveReading.upload-unit; horizontal-stretch: 1; }
         }
 
-        Rectangle {
-            height: 1px;
-            background: Theme.line;
+        if root.compact: VerticalLayout {
+            spacing: Theme.gap;
+            Reading { label: "Download"; value: LiveReading.download; unit: LiveReading.download-unit; incoming: true; }
+            Reading { label: "Upload"; value: LiveReading.upload; unit: LiveReading.upload-unit; }
         }
 
         Text {
-            text: root.status;
-            color: Theme.muted;
-            font-size: Theme.label-size;
+            text: LiveReading.status;
+            font-size: 13px;
+            color: LiveReading.download == "" ? Theme.muted : Theme.down-ink;
             accessible-live-region: polite;
         }
+    }
+}
+
+component WidgetRate inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <string> unit;
+    in property <bool> incoming;
+    spacing: 12px;
+    Text {
+        text: root.label;
+        color: root.incoming ? Theme.down-ink : Theme.up-ink;
+        font-size: 14px;
+        horizontal-stretch: 1;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    Text {
+        text: root.value == "" ? "…" : root.value + " " + root.unit;
+        color: Theme.ink;
+        font-size: 17px;
+        font-weight: 600;
+        accessible-label: root.label + ", " + (root.value == "" ? "unavailable" : self.text);
+    }
+}
+
+export component WidgetWindow inherits Window {
+    title: "Stillane widget";
+    background: Theme.panel;
+    default-font-family: Theme.font;
+    preferred-width: 286px;
+    preferred-height: 142px;
+    min-width: 286px;
+    always-on-top: pinned.checked;
+    in property <bool> tray-supported;
+    callback open-desktop();
+    callback enter-tray();
+
+    VerticalLayout {
+        padding: 13px;
+        spacing: 6px;
+        alignment: start;
+        WidgetRate { label: "Download"; value: LiveReading.download; unit: LiveReading.download-unit; incoming: true; }
+        WidgetRate { label: "Upload"; value: LiveReading.upload; unit: LiveReading.upload-unit; }
+        Text {
+            text: LiveReading.status;
+            font-size: 12px;
+            color: Theme.muted;
+            accessible-live-region: polite;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            pinned := CheckBox { text: "Pin on top"; }
+            Button { text: "Desktop"; clicked => { root.open-desktop(); } }
+            if root.tray-supported: Button { text: "Tray"; clicked => { root.enter-tray(); } }
+        }
+    }
+}
+
+export component StillaneTray inherits SystemTrayIcon {
+    in property <image> tray-image;
+    icon: root.tray-image;
+    visible: false;
+    title: "Stillane";
+    in property <string> rates-tip: "Stillane";
+    tooltip: root.rates-tip;
+    callback open-window();
+    callback open-widget();
+    callback quit-app();
+    clicked => { root.open-window(); }
+    Menu {
+        MenuItem { title: "Open Stillane"; activated => { root.open-window(); } }
+        MenuItem { title: "Show widget"; activated => { root.open-widget(); } }
+        MenuItem { title: "Quit"; activated => { root.quit-app(); } }
     }
 }

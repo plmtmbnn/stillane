@@ -1,8 +1,18 @@
 # Stillane
 
-Stillane shows live download and upload rates for active Wi-Fi and Ethernet on Windows 11. Open it to start monitoring. Minimize it to keep monitoring while the computer is awake. Close the window to quit.
+Stillane is a lightweight network monitor for Windows 11 x64. Open it to see live download and upload rates for your active Wi-Fi and Ethernet adapters. It reads local counters about once a second, including traffic on your local network, without running a speed test or saving traffic history.
 
-[User guide](GUIDE.txt)
+[GitHub releases](https://github.com/plmtmbnn/stillane/releases) · [User guide](GUIDE.txt) · [Technical handoff](AGENT.MD)
+
+## Display modes
+
+| Mode | How it works |
+| --- | --- |
+| Desktop | See both rates in the full window. Select **Widget** or **Tray** to switch views. |
+| Widget | Keep both rates in a compact window. Drag the title bar to move it, select **Pin on top** to keep it visible over other windows, or select **Desktop** to expand it. |
+| Tray | Hover over the Stillane icon to read the rates. Click it to return to Desktop. The right-click menu offers **Open Stillane**, **Show widget**, and **Quit**. Look under the hidden icons arrow if needed. |
+
+All three modes use the same sampler. Minimize a window to keep monitoring while the PC is awake. Close either window or choose **Quit** from the tray menu to exit.
 
 ## Build and test
 
@@ -32,8 +42,8 @@ Compare both rates against Windows counters on the same adapters over the same i
 
 On a clean Windows 11 standard account, run the installer, launch Stillane from Start, then uninstall it. Record download size. After a one-minute warmup, measure private working set and CPU for five minutes per scenario, with the window visible at idle, minimized at idle, and visible during traffic. Record median, 95th percentile, peak, Windows version, and build. The proposed targets are under 30 MB private working set at the 95th percentile and under 20 MB installer download.
 
-## First build results
+## Preview measurements
 
-Version 0.1.0 produced a 6,230,169-byte installer. On Windows 11 Home build 26300, the installed app's private working set measured 4.76 MB at the 95th percentile while visible and 4.62 MB while minimized. Each check used 20 samples, one second apart.
+The local three-mode preview produced a **6.80 MB** installer. On Windows 11 Home build 26300, eight samples per mode, one second apart, recorded peak private working sets of **6.44 MB in Desktop**, **5.57 MB in Tray**, and **6.26 MB in Widget**. These short checks are separate from the five-minute release benchmark.
 
-The same machine verified per-user installation, Start menu shortcut launch, live rates in Windows UI Automation, minimize and restore, keyboard close, and uninstall. The five-minute runs, a clean standard account, Narrator, VPN transitions, sleep and wake, and display scaling remain release checks.
+Rate tests passed. The preview showed live rates in Desktop and Widget, returned to Desktop from Widget and Tray, and quit on Desktop close. The visual tray-tooltip check, multi-monitor behavior, clean-account install, and longer benchmark remain open. The GitHub release page may list an earlier build.

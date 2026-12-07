@@ -1,0 +1,83 @@
+import { Palette } from "std-widgets.slint";
+
+// Hallmark app scope. Two aligned live readings and one status line.
+global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> paper: dark ? #0f172a : #f8fafc;
+    out property <color> ink: dark ? #f8fafc : #1e293b;
+    out property <color> muted: dark ? #94a3b8 : #475569;
+    out property <color> line: dark ? #334155 : #cbd5e1;
+    out property <length> inset: 24px;
+    out property <length> gap: 18px;
+    out property <length> label-size: 14px;
+    out property <length> rate-size: 28px;
+    out property <string> ui-font: "Segoe UI";
+    out property <string> rate-font: "Consolas";
+}
+
+component Reading inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    spacing: 6px;
+
+    Text {
+        text: root.label;
+        color: Theme.muted;
+        font-size: Theme.label-size;
+        accessible-role: none;
+    }
+
+    Text {
+        text: root.value == "" ? "…" : root.value;
+        color: Theme.ink;
+        font-family: Theme.rate-font;
+        font-size: Theme.rate-size;
+        accessible-label: root.label + ", " + (root.value == "" ? "unavailable" : root.value);
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "Stillane";
+    background: Theme.paper;
+    default-font-family: Theme.ui-font;
+    preferred-width: 500px;
+    preferred-height: 214px;
+    min-height: 214px;
+    min-width: 300px;
+    in property <string> download;
+    in property <string> upload;
+    in property <string> status: "Reading network activity…";
+
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        padding: Theme.inset;
+        spacing: Theme.gap;
+
+        if root.width >= 420px: HorizontalLayout {
+            spacing: Theme.gap;
+            Reading { label: "Download"; value: root.download; horizontal-stretch: 1; }
+            Reading { label: "Upload"; value: root.upload; horizontal-stretch: 1; }
+        }
+
+        if root.width < 420px: VerticalLayout {
+            spacing: Theme.gap;
+            Reading { label: "Download"; value: root.download; }
+            Reading { label: "Upload"; value: root.upload; }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+
+        Text {
+            text: root.status;
+            color: Theme.muted;
+            font-size: Theme.label-size;
+            accessible-live-region: polite;
+        }
+    }
+}

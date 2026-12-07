@@ -1,0 +1,14 @@
+Stillane
+
+Open Stillane from the Start menu to see your computer's live download and
+upload rates. It starts sampling automatically and updates about once a second.
+
+Stillane counts traffic on active physical Wi-Fi and Ethernet adapters,
+including traffic on your local network. It reads byte counters without
+running a speed test or storing traffic history.
+
+Minimize the window to keep monitoring while the computer is awake.
+Close the window to quit. Stillane takes a fresh reading after a long pause.
+
+To remove Stillane, open Windows Settings, select Apps, then Installed apps.
+Find Stillane and select Uninstall.

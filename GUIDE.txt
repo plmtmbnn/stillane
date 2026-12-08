@@ -1,7 +1,7 @@
 Stillane
 
-Open Stillane from the Start menu to see your computer's live download and
-upload rates. It starts sampling automatically and updates about once a second.
+Open Stillane from Start on Windows or the app grid on Ubuntu. It starts
+sampling automatically and updates about once a second.
 
 Stillane counts traffic on active physical Wi-Fi and Ethernet adapters,
 including traffic on your local network. It reads byte counters without
@@ -9,15 +9,15 @@ running a speed test or storing traffic history.
 
 Minimize the window to keep monitoring while the computer is awake.
 Select Widget to show both rates in a small window. Drag its title bar to
-move it, or use Alt+Space and M. Select Pin on top to keep it above other
-windows. Choose Desktop to return to the full view.
+move it. On Windows, select Pin on top to keep it above other windows.
+Choose Desktop to return to the full view.
 
-Select Tray to hide the window and keep sampling. Hover over the Stillane
-tray icon for current rates. If the icon is hidden, open the taskbar's
-hidden icons menu. Click the icon to open Desktop, or right-click for
-Open Stillane, Show widget, and Quit.
+Select Tray to hide the window and keep sampling. On Windows, hover over
+the Stillane icon for rates. Look in the taskbar's hidden icons if needed.
+On Ubuntu, click the Stillane icon in the top bar to read the latest rates.
+The tray menu offers Open Stillane, Show widget, and Quit.
 
 Close either window to quit. Stillane takes a fresh reading after a long pause.
 
-To remove Stillane, open Windows Settings, select Apps, then Installed apps.
-Find Stillane and select Uninstall.
+On Windows, remove Stillane in Settings under Apps, then Installed apps.
+On Ubuntu, remove it in App Center or run sudo apt remove stillane.

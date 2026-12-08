@@ -2,19 +2,35 @@ import { Button, CheckBox, Palette } from "std-widgets.slint";
 
 global Theme {
     out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
-    out property <color> canvas: dark ? #181c1f : #e9edef;
-    out property <color> panel: dark ? #22282b : #fafbf9;
-    out property <color> border: dark ? #414b50 : #c9d3d3;
-    out property <color> ink: dark ? #f4f7f3 : #192724;
-    out property <color> muted: dark ? #c4d0ca : #465751;
+    out property <color> canvas: dark ? #161917 : #f5f6f4;
+    out property <color> panel: dark ? #202421 : #ffffff;
+    out property <color> border: dark ? #393f3b : #dce1db;
+    out property <color> control-border: dark ? #758579 : #89958c;
+    out property <color> ink: dark ? #f3f6f3 : #181e1b;
+    out property <color> muted: dark ? #b7c2ba : #4e5b54;
     out property <color> down-fill: dark ? #223d37 : #d9f0e6;
     out property <color> down-ink: dark ? #a8e5cc : #205745;
     out property <color> up-fill: dark ? #402f2b : #f9e4d6;
     out property <color> up-ink: dark ? #f4c6ad : #743f29;
     out property <length> margin: 22px;
     out property <length> gap: 12px;
-    out property <length> radius: 22px;
-    out property <string> font: "Segoe UI";
+    out property <length> radius: 12px;
+}
+
+component ModeButton inherits Rectangle {
+    in property <string> text <=> button.text;
+    in property <length> control-height: 32px;
+    callback clicked <=> button.clicked;
+    horizontal-stretch: 0;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.control-border;
+    background: Theme.canvas;
+
+    VerticalLayout {
+        padding: 1px;
+        button := Button { min-height: root.control-height - 2px; }
+    }
 }
 
 export global LiveReading {
@@ -31,7 +47,7 @@ component Reading inherits Rectangle {
     in property <string> unit;
     in property <bool> incoming;
     min-height: 125px;
-    background: root.incoming ? Theme.down-fill : Theme.up-fill;
+    background: Theme.panel;
     border-color: Theme.border;
     border-width: 1px;
     border-radius: Theme.radius;
@@ -46,8 +62,8 @@ component Reading inherits Rectangle {
             Rectangle {
                 width: 28px;
                 height: 28px;
-                border-radius: 9px;
-                background: Theme.panel;
+                border-radius: 7px;
+                background: root.incoming ? Theme.down-fill : Theme.up-fill;
                 Text {
                     text: root.incoming ? "↓" : "↑";
                     color: root.incoming ? Theme.down-ink : Theme.up-ink;
@@ -92,14 +108,15 @@ component Reading inherits Rectangle {
 
 export component MainWindow inherits Window {
     title: "Stillane";
+    icon: @image-url("tray.png");
     background: Theme.canvas;
-    default-font-family: Theme.font;
     preferred-width: 560px;
     preferred-height: 242px;
     min-width: 350px;
     min-height: root.compact ? 385px : 242px;
     private property <bool> compact: root.width < 460px;
     in property <bool> tray-supported;
+    in property <bool> tray-unavailable;
     callback enter-tray();
     callback enter-widget();
 
@@ -122,12 +139,14 @@ export component MainWindow inherits Window {
                 horizontal-stretch: 1;
                 vertical-alignment: center;
             }
-            Button {
+            ModeButton {
                 text: "Widget";
+                control-height: 34px;
                 clicked => { root.enter-widget(); }
             }
-            if root.tray-supported: Button {
+            if root.tray-supported: ModeButton {
                 text: "Tray";
+                control-height: 34px;
                 clicked => { root.enter-tray(); }
             }
         }
@@ -145,9 +164,9 @@ export component MainWindow inherits Window {
         }
 
         Text {
-            text: LiveReading.status;
+            text: root.tray-unavailable ? "Tray unavailable on this desktop" : LiveReading.status;
             font-size: 13px;
-            color: LiveReading.download == "" ? Theme.muted : Theme.down-ink;
+            color: root.tray-unavailable || LiveReading.download == "" ? Theme.muted : Theme.down-ink;
             accessible-live-region: polite;
         }
     }
@@ -178,13 +197,16 @@ component WidgetRate inherits HorizontalLayout {
 
 export component WidgetWindow inherits Window {
     title: "Stillane widget";
+    icon: @image-url("tray.png");
     background: Theme.panel;
-    default-font-family: Theme.font;
     preferred-width: 286px;
     preferred-height: 142px;
     min-width: 286px;
-    always-on-top: pinned.checked;
+    always-on-top: root.pin-supported && root.pinned;
+    private property <bool> pinned;
+    in property <bool> pin-supported;
     in property <bool> tray-supported;
+    in property <bool> tray-unavailable;
     callback open-desktop();
     callback enter-tray();
 
@@ -195,16 +217,16 @@ export component WidgetWindow inherits Window {
         WidgetRate { label: "Download"; value: LiveReading.download; unit: LiveReading.download-unit; incoming: true; }
         WidgetRate { label: "Upload"; value: LiveReading.upload; unit: LiveReading.upload-unit; }
         Text {
-            text: LiveReading.status;
+            text: root.tray-unavailable ? "Tray unavailable on this desktop" : LiveReading.status;
             font-size: 12px;
             color: Theme.muted;
             accessible-live-region: polite;
         }
         HorizontalLayout {
             spacing: 8px;
-            pinned := CheckBox { text: "Pin on top"; }
-            Button { text: "Desktop"; clicked => { root.open-desktop(); } }
-            if root.tray-supported: Button { text: "Tray"; clicked => { root.enter-tray(); } }
+            if root.pin-supported: CheckBox { text: "Pin on top"; checked <=> root.pinned; }
+            ModeButton { text: "Desktop"; clicked => { root.open-desktop(); } }
+            if root.tray-supported: ModeButton { text: "Tray"; clicked => { root.enter-tray(); } }
         }
     }
 }

@@ -13,6 +13,7 @@ OutputDir=dist
 OutputBaseFilename=Stillane-Setup-x64
 Compression=lzma2
 SolidCompression=yes
+SetupIconFile=ui\stillane.ico
 UninstallDisplayIcon={app}\stillane.exe
 
 [Files]

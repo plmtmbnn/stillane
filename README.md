@@ -1,6 +1,8 @@
 # Stillane
 
-Stillane is a lightweight network monitor for Windows 11 x64. Open it to see live download and upload rates for your active Wi-Fi and Ethernet adapters. It reads local counters about once a second, including traffic on your local network, without running a speed test or saving traffic history.
+<img src="ui/stillane.png" alt="Stillane logo" width="128">
+
+Stillane is a lightweight network monitor for Windows 11 x64 and Ubuntu Desktop 26.04 LTS x64 (preview target). Open it to see live download and upload rates for your active Wi-Fi and Ethernet adapters. It reads local counters about once a second, including traffic on your local network, without running a speed test or saving traffic history.
 
 [GitHub releases](https://github.com/plmtmbnn/stillane/releases) · [User guide](GUIDE.txt) · [Technical handoff](AGENT.MD)
 
@@ -9,12 +11,26 @@ Stillane is a lightweight network monitor for Windows 11 x64. Open it to see liv
 | Mode | How it works |
 | --- | --- |
 | Desktop | See both rates in the full window. Select **Widget** or **Tray** to switch views. |
-| Widget | Keep both rates in a compact window. Drag the title bar to move it, select **Pin on top** to keep it visible over other windows, or select **Desktop** to expand it. |
-| Tray | Hover over the Stillane icon to read the rates. Click it to return to Desktop. The right-click menu offers **Open Stillane**, **Show widget**, and **Quit**. Look under the hidden icons arrow if needed. |
+| Widget | Keep both rates in a compact window. Drag the title bar to move it or select **Desktop** to expand it. Windows also offers **Pin on top**. |
+| Tray | On Windows, hover over the tray icon for rates. On Ubuntu, open its top-bar menu for the latest sample. The menu offers **Open Stillane**, **Show widget**, and **Quit**. |
 
 All three modes use the same sampler. Minimize a window to keep monitoring while the PC is awake. Close either window or choose **Quit** from the tray menu to exit.
 
-## Build and test
+## Screenshots
+
+### Desktop
+
+![Stillane Desktop with download and upload cards and controls to switch modes](docs/screenshots/desktop.png)
+
+### Widget
+
+![Stillane Widget with both rates in a compact window](docs/screenshots/widget.png)
+
+### Tray on Ubuntu
+
+![Stillane in the Ubuntu top bar with the tray menu showing current rates, Open Stillane, Show widget, and Quit](docs/screenshots/tray-ubuntu.png)
+
+## Build and test on Windows
 
 Install Rust 1.95 or newer with the Windows MSVC toolchain and Visual Studio C++ Build Tools with a Windows SDK. From the project directory, run the following commands.
 
@@ -23,7 +39,21 @@ cargo test --release --locked
 cargo run --release --locked
 ```
 
-Stillane uses Slint's software renderer and Windows interface counters. The Windows API supplies adapter classification, byte counts, and read errors in one call. The rate calculation is independent of Windows.
+Stillane uses Slint's software renderer. Windows reads adapter counters through IP Helper. Ubuntu reads the kernel's interface counters from sysfs. Both use the same rate calculation and UI.
+
+## Build and package on Ubuntu
+
+Use Ubuntu Desktop 26.04 LTS x64 and Rust 1.95 or newer. Install the compiler tools and font dependencies, then build and test from the project directory.
+
+```sh
+sudo apt install build-essential pkg-config libfontconfig1-dev
+cargo test --release --locked
+sh packaging/build-deb.sh
+```
+
+The package appears in `dist/stillane_0.1.0_amd64.deb`. Open it in App Center or install it from the project directory with `sudo apt install ./dist/stillane_0.1.0_amd64.deb`. Launch **Stillane** from the app grid. Use App Center or `sudo apt remove stillane` to uninstall.
+
+Ubuntu uses its GNOME AppIndicator host for Tray mode. When the host is unavailable, Stillane keeps a window open and displays a status message.
 
 ## Package for Windows
 
@@ -42,8 +72,16 @@ Compare both rates against Windows counters on the same adapters over the same i
 
 On a clean Windows 11 standard account, run the installer, launch Stillane from Start, then uninstall it. Record download size. After a one-minute warmup, measure private working set and CPU for five minutes per scenario, with the window visible at idle, minimized at idle, and visible during traffic. Record median, 95th percentile, peak, Windows version, and build. The proposed targets are under 30 MB private working set at the 95th percentile and under 20 MB installer download.
 
-## Preview measurements
+For Ubuntu, install and remove the `.deb` on a clean 26.04 LTS desktop. Test all three modes in the default GNOME Wayland session, including fresh rates on each tray menu open and recovery when the tray host goes away. Compare rates with `ip -s link` for the same physical adapters. Record installer size and five minutes of idle process memory and CPU per mode.
 
-The local three-mode preview produced a **6.80 MB** installer. On Windows 11 Home build 26300, eight samples per mode, one second apart, recorded peak private working sets of **6.44 MB in Desktop**, **5.57 MB in Tray**, and **6.26 MB in Widget**. These short checks are separate from the five-minute release benchmark.
+## Preview installer size and idle RAM
 
-Rate tests passed. The preview showed live rates in Desktop and Widget, returned to Desktop from Widget and Tray, and quit on Desktop close. The visual tray-tooltip check, multi-monitor behavior, clean-account install, and longer benchmark remain open. The GitHub release page may list an earlier build.
+| Preview build | Installer size | Desktop peak | Widget peak | Tray peak |
+| --- | ---: | ---: | ---: | ---: |
+| Windows 11 x64 | 6.80 MB | 6.44 MB | 6.26 MB | 5.57 MB |
+| Ubuntu Desktop 26.04 LTS x64 | 8.88 MB | 16.0 MiB | 16.1 MiB | 17.0 MiB |
+
+- **Windows.** Private working set on Windows 11 Home build 26300, sampled once a second for eight samples per mode.
+- **Ubuntu.** Private clean plus private dirty memory in a headless GNOME Wayland session, sampled every half second for eight idle samples per mode. The local `.deb` is 8,878,326 bytes.
+
+The Ubuntu package passed installation and removal checks. All three modes ran in headless GNOME Wayland, including a tray menu that displayed fresh rates and reopened Desktop. Physical Wi-Fi and Ethernet checks and the five-minute RAM benchmark remain before public release. Windows release checks still include the visual tray tooltip, multiple monitors, a clean-account install, and the longer benchmark.

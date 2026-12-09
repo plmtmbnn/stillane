@@ -1,35 +1,69 @@
-import { Button, CheckBox, Palette } from "std-widgets.slint";
+export { Palette as NativePalette } from "std-widgets.slint";
 
-global Theme {
-    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
-    out property <color> canvas: dark ? #161917 : #f5f6f4;
-    out property <color> panel: dark ? #202421 : #ffffff;
-    out property <color> border: dark ? #393f3b : #dce1db;
-    out property <color> control-border: dark ? #758579 : #89958c;
-    out property <color> ink: dark ? #f3f6f3 : #181e1b;
-    out property <color> muted: dark ? #b7c2ba : #4e5b54;
-    out property <color> down-fill: dark ? #223d37 : #d9f0e6;
-    out property <color> down-ink: dark ? #a8e5cc : #205745;
-    out property <color> up-fill: dark ? #402f2b : #f9e4d6;
-    out property <color> up-ink: dark ? #f4c6ad : #743f29;
-    out property <length> margin: 22px;
-    out property <length> gap: 12px;
-    out property <length> radius: 12px;
+export global Preferences {
+    in property <int> theme-choice;
+    in property <string> save-error;
+    in property <bool> system-dark;
+    callback select-theme(int);
 }
 
-component ModeButton inherits Rectangle {
-    in property <string> text <=> button.text;
-    in property <length> control-height: 32px;
-    callback clicked <=> button.clicked;
-    horizontal-stretch: 0;
-    border-radius: 6px;
-    border-width: 1px;
-    border-color: Theme.control-border;
-    background: Theme.canvas;
 
-    VerticalLayout {
-        padding: 1px;
-        button := Button { min-height: root.control-height - 2px; }
+global Theme {
+    out property <bool> dark: Preferences.theme-choice == 2 || (Preferences.theme-choice == 0 && Preferences.system-dark);
+    out property <color> canvas: dark ? #1c1e1d : #f3f2ef;
+    out property <color> panel: dark ? #272a28 : #fffdfc;
+    out property <color> border: dark ? #454a46 : #deded8;
+    out property <color> control-border: dark ? #828c84 : #7b817c;
+    out property <color> ink: dark ? #f4f4ef : #252625;
+    out property <color> muted: dark ? #b9c0ba : #5d625e;
+    out property <color> down-fill: dark ? #38312c : #f4e5dd;
+    out property <color> down-ink: dark ? #f28c65 : #b6482a;
+    out property <color> up-fill: dark ? #343834 : #e9e9e3;
+    out property <color> up-ink: ink;
+    out property <length> margin: 20px;
+    out property <length> gap: 12px;
+    out property <length> radius: 16px;
+    out property <color> dock: dark ? #121513 : #303431;
+    out property <color> dock-ink: #f4f4ef;
+    out property <color> dock-hover: #454b46;
+    out property <color> focus: dark ? #f28c65 : #b6482a;
+    out property <color> dock-focus: #f28c65;
+    out property <color> dock-pressed: #555d56;
+    out property <color> pressed: dark ? #414841 : #d4d8d2;
+}
+
+component ModeButton inherits FocusScope {
+    in property <string> text;
+    in property <length> control-height: 44px;
+    in property <bool> on-dark: false;
+    callback clicked;
+    horizontal-stretch: 0;
+    min-width: 76px;
+    min-height: max(44px, control-height);
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { root.clicked(); }
+    key-pressed(event) => {
+        if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; }
+        return reject;
+    }
+    Rectangle {
+        border-radius: 8px;
+        background: touch.pressed ? (root.on-dark ? Theme.dock-pressed : Theme.pressed) : touch.has-hover ? (root.on-dark ? Theme.dock-hover : Theme.up-fill) : (root.on-dark ? Theme.dock : Theme.panel);
+        border-width: root.has-focus ? 2px : 0px;
+        border-color: root.on-dark ? Theme.dock-focus : Theme.focus;
+        Text {
+            text: root.text;
+            color: root.on-dark ? Theme.dock-ink : Theme.ink;
+            font-size: 14px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.focus(); root.clicked(); }
+        }
     }
 }
 
@@ -41,68 +75,31 @@ export global LiveReading {
     in property <string> status: "Reading network activity…";
 }
 
-component Reading inherits Rectangle {
+component Reading inherits VerticalLayout {
     in property <string> label;
     in property <string> value;
     in property <string> unit;
     in property <bool> incoming;
-    min-height: 125px;
-    background: Theme.panel;
-    border-color: Theme.border;
-    border-width: 1px;
-    border-radius: Theme.radius;
-
-    VerticalLayout {
-        padding: 18px;
-        spacing: 10px;
-
-        HorizontalLayout {
-            spacing: 8px;
-            alignment: start;
-            Rectangle {
-                width: 28px;
-                height: 28px;
-                border-radius: 7px;
-                background: root.incoming ? Theme.down-fill : Theme.up-fill;
-                Text {
-                    text: root.incoming ? "↓" : "↑";
-                    color: root.incoming ? Theme.down-ink : Theme.up-ink;
-                    font-size: 17px;
-                    font-weight: 600;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    accessible-role: none;
-                }
-            }
-            Text {
-                text: root.label;
-                color: root.incoming ? Theme.down-ink : Theme.up-ink;
-                font-size: 14px;
-                font-weight: 600;
-                vertical-alignment: center;
-                accessible-role: none;
-            }
-        }
-
-        HorizontalLayout {
-            spacing: 6px;
-            alignment: start;
-            Text {
-                text: root.value == "" ? "…" : root.value;
-                font-size: 38px;
-                font-weight: 600;
-                color: Theme.ink;
-                vertical-alignment: center;
-                accessible-label: root.label + ", " + (root.value == "" ? "unavailable" : root.value + " " + root.unit);
-            }
-            Text {
-                text: root.unit;
-                color: Theme.muted;
-                font-size: 14px;
-                vertical-alignment: center;
-                accessible-role: none;
-            }
-        }
+    spacing: 6px;
+    alignment: center;
+    Text {
+        text: (root.incoming ? "↓  " : "↑  ") + root.label;
+        color: Theme.muted;
+        font-size: 14px;
+        accessible-role: none;
+    }
+    Text {
+        text: root.value == "" ? "…" : root.value;
+        font-size: 52px;
+        font-weight: 600;
+        color: Theme.ink;
+        accessible-label: root.label + ", " + (root.value == "" ? "unavailable" : root.value + " " + root.unit);
+    }
+    Text {
+        text: root.unit == "" ? "Waiting for a reading" : root.unit;
+        color: root.incoming ? Theme.down-ink : Theme.muted;
+        font-size: 14px;
+        accessible-role: none;
     }
 }
 
@@ -111,14 +108,15 @@ export component MainWindow inherits Window {
     icon: @image-url("tray.png");
     background: Theme.canvas;
     preferred-width: 560px;
-    preferred-height: 242px;
+    preferred-height: 380px;
     min-width: 350px;
-    min-height: root.compact ? 385px : 242px;
-    private property <bool> compact: root.width < 460px;
+    min-height: root.compact ? 510px : 380px;
+    private property <bool> compact: root.width < 540px;
     in property <bool> tray-supported;
     in property <bool> tray-unavailable;
     callback enter-tray();
     callback enter-widget();
+    callback quit-app();
 
     VerticalLayout {
         x: 0px;
@@ -126,45 +124,82 @@ export component MainWindow inherits Window {
         width: parent.width;
         height: parent.height;
         padding: Theme.margin;
-        spacing: Theme.gap;
+        spacing: 20px;
         alignment: start;
 
         HorizontalLayout {
             spacing: Theme.gap;
             Text {
-                text: "Network activity";
-                font-size: root.compact ? 18px : 26px;
+                text: "Stillane";
+                font-size: 20px;
                 font-weight: 600;
                 color: Theme.ink;
                 horizontal-stretch: 1;
                 vertical-alignment: center;
             }
+            Text {
+                text: "Live network activity";
+                font-size: 13px;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+        }
+        Rectangle {
+            background: Theme.panel;
+            border-radius: 24px;
+            min-height: root.compact ? 320px : 170px;
+            drop-shadow-blur: 12px;
+            drop-shadow-offset-y: 4px;
+            drop-shadow-color: Theme.dark ? #00000024 : #2526250e;
+            if !root.compact: HorizontalLayout {
+                padding: 24px;
+                spacing: 24px;
+                Reading { label: "Download"; value: LiveReading.download; unit: LiveReading.download-unit; incoming: true; }
+                Rectangle { width: 1px; background: Theme.border; }
+                Reading { label: "Upload"; value: LiveReading.upload; unit: LiveReading.upload-unit; }
+            }
+            if root.compact: VerticalLayout {
+                padding: 24px;
+                spacing: 16px;
+                Reading { label: "Download"; value: LiveReading.download; unit: LiveReading.download-unit; incoming: true; }
+                Rectangle { height: 1px; background: Theme.border; }
+                Reading { label: "Upload"; value: LiveReading.upload; unit: LiveReading.upload-unit; }
+            }
+        }
+        Rectangle {
+            background: Theme.dock;
+            border-radius: 14px;
+            min-height: 60px;
+          HorizontalLayout {
+            padding: 8px;
+            spacing: 4px;
+            Text { text: "Desktop"; color: Theme.dock-ink; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; }
             ModeButton {
                 text: "Widget";
+                on-dark: true;
                 control-height: 34px;
                 clicked => { root.enter-widget(); }
             }
             if root.tray-supported: ModeButton {
                 text: "Tray";
+                on-dark: true;
                 control-height: 34px;
                 clicked => { root.enter-tray(); }
             }
-        }
-
-        if !root.compact: HorizontalLayout {
-            spacing: Theme.gap;
-            Reading { label: "Download"; value: LiveReading.download; unit: LiveReading.download-unit; incoming: true; horizontal-stretch: 1; }
-            Reading { label: "Upload"; value: LiveReading.upload; unit: LiveReading.upload-unit; horizontal-stretch: 1; }
-        }
-
-        if root.compact: VerticalLayout {
-            spacing: Theme.gap;
-            Reading { label: "Download"; value: LiveReading.download; unit: LiveReading.download-unit; incoming: true; }
-            Reading { label: "Upload"; value: LiveReading.upload; unit: LiveReading.upload-unit; }
+            desktop-menu := ContextMenuArea {
+                ModeButton { text: "Menu"; on-dark: true; clicked => { desktop-menu.show({x: 0px, y: self.height}); } }
+                Menu {
+                    Menu { title: "Theme";
+                        for name[index] in ["System", "Light", "Dark"]: MenuItem { title: name; checkable: true; checked: Preferences.theme-choice == index; activated => { Preferences.select-theme(index); } }
+                    }
+                    MenuSeparator {} MenuItem { title: "Quit"; activated => { root.quit-app(); } }
+                }
+            }
+          }
         }
 
         Text {
-            text: root.tray-unavailable ? "Tray unavailable on this desktop" : LiveReading.status;
+            text: Preferences.save-error != "" ? Preferences.save-error : root.tray-unavailable ? "Tray unavailable on this desktop" : LiveReading.status;
             font-size: 13px;
             color: root.tray-unavailable || LiveReading.download == "" ? Theme.muted : Theme.down-ink;
             accessible-live-region: polite;
@@ -180,7 +215,7 @@ component WidgetRate inherits HorizontalLayout {
     spacing: 12px;
     Text {
         text: root.label;
-        color: root.incoming ? Theme.down-ink : Theme.up-ink;
+        color: Theme.muted;
         font-size: 14px;
         horizontal-stretch: 1;
         vertical-alignment: center;
@@ -189,7 +224,7 @@ component WidgetRate inherits HorizontalLayout {
     Text {
         text: root.value == "" ? "…" : root.value + " " + root.unit;
         color: Theme.ink;
-        font-size: 17px;
+        font-size: 20px;
         font-weight: 600;
         accessible-label: root.label + ", " + (root.value == "" ? "unavailable" : self.text);
     }
@@ -199,8 +234,8 @@ export component WidgetWindow inherits Window {
     title: "Stillane widget";
     icon: @image-url("tray.png");
     background: Theme.panel;
-    preferred-width: 286px;
-    preferred-height: 142px;
+    preferred-width: 320px;
+    preferred-height: 116px;
     min-width: 286px;
     always-on-top: root.pin-supported && root.pinned;
     private property <bool> pinned;
@@ -209,24 +244,38 @@ export component WidgetWindow inherits Window {
     in property <bool> tray-unavailable;
     callback open-desktop();
     callback enter-tray();
+    callback quit-app();
 
     VerticalLayout {
         padding: 13px;
         spacing: 6px;
         alignment: start;
-        WidgetRate { label: "Download"; value: LiveReading.download; unit: LiveReading.download-unit; incoming: true; }
-        WidgetRate { label: "Upload"; value: LiveReading.upload; unit: LiveReading.upload-unit; }
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                spacing: 8px;
+                WidgetRate { label: "Download"; value: LiveReading.download; unit: LiveReading.download-unit; incoming: true; }
+                WidgetRate { label: "Upload"; value: LiveReading.upload; unit: LiveReading.upload-unit; }
+            }
+            widget-menu := ContextMenuArea {
+                ModeButton { text: "Menu"; on-dark: true; clicked => { widget-menu.show({x: 0px, y: self.height}); } }
+                Menu {
+                    MenuItem { title: "Open Stillane"; activated => { root.open-desktop(); } }
+                    if root.tray-supported: MenuItem { title: "Move to tray"; activated => { root.enter-tray(); } }
+                    if root.pin-supported: MenuItem { title: "Pin on top"; checkable: true; checked: root.pinned; activated => { root.pinned = !root.pinned; } }
+                    Menu { title: "Theme";
+                        for name[index] in ["System", "Light", "Dark"]: MenuItem { title: name; checkable: true; checked: Preferences.theme-choice == index; activated => { Preferences.select-theme(index); } }
+                    }
+                    MenuSeparator {}
+                    MenuItem { title: "Quit"; activated => { root.quit-app(); } }
+                }
+            }
+        }
         Text {
-            text: root.tray-unavailable ? "Tray unavailable on this desktop" : LiveReading.status;
+            text: Preferences.save-error != "" ? Preferences.save-error : root.tray-unavailable ? "Tray unavailable on this desktop" : LiveReading.status;
             font-size: 12px;
             color: Theme.muted;
             accessible-live-region: polite;
-        }
-        HorizontalLayout {
-            spacing: 8px;
-            if root.pin-supported: CheckBox { text: "Pin on top"; checked <=> root.pinned; }
-            ModeButton { text: "Desktop"; clicked => { root.open-desktop(); } }
-            if root.tray-supported: ModeButton { text: "Tray"; clicked => { root.enter-tray(); } }
         }
     }
 }
@@ -243,8 +292,15 @@ export component StillaneTray inherits SystemTrayIcon {
     callback quit-app();
     clicked => { root.open-window(); }
     Menu {
+        MenuItem { title: LiveReading.download == "" ? LiveReading.status : "Download " + LiveReading.download + " " + LiveReading.download-unit; enabled: false; }
+        if LiveReading.upload != "": MenuItem { title: "Upload " + LiveReading.upload + " " + LiveReading.upload-unit; enabled: false; }
+        MenuSeparator {}
         MenuItem { title: "Open Stillane"; activated => { root.open-window(); } }
         MenuItem { title: "Show widget"; activated => { root.open-widget(); } }
+        Menu { title: "Theme";
+            for name[index] in ["System", "Light", "Dark"]: MenuItem { title: name; checkable: true; checked: Preferences.theme-choice == index; activated => { Preferences.select-theme(index); } }
+        }
+        MenuSeparator {}
         MenuItem { title: "Quit"; activated => { root.quit-app(); } }
     }
 }

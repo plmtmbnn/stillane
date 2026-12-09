@@ -4,6 +4,7 @@
 mod linux_network;
 #[cfg(target_os = "linux")]
 mod linux_tray;
+mod preferences;
 mod rates;
 #[cfg(windows)]
 mod windows_network;
@@ -44,6 +45,67 @@ struct Presentation {
 }
 
 impl Presentation {
+    fn sync_system_theme(&self) {
+        // Resolve the native background, since Unknown means automatic, not Light.
+        let dark = self
+            .desktop
+            .global::<NativePalette>()
+            .get_background()
+            .color()
+            .red()
+            < 128;
+        for view in [
+            self.desktop.global::<Preferences>(),
+            self.widget.global::<Preferences>(),
+            self.tray.global::<Preferences>(),
+        ] {
+            view.set_system_dark(dark);
+        }
+    }
+
+    fn select_theme(&self, choice: i32, persist: bool) {
+        if !(0..=2).contains(&choice) {
+            return;
+        }
+        let error = if persist {
+            preferences::path()
+                .ok_or(std::io::ErrorKind::NotFound.into())
+                .and_then(|path| preferences::save(&path, choice))
+                .err()
+        } else {
+            None
+        };
+        for view in [
+            self.desktop.global::<Preferences>(),
+            self.widget.global::<Preferences>(),
+            self.tray.global::<Preferences>(),
+        ] {
+            view.set_theme_choice(choice);
+            view.set_save_error(if error.is_some() {
+                "Theme applies this session; could not save".into()
+            } else {
+                "".into()
+            });
+        }
+        let scheme = match choice {
+            1 => slint::language::ColorScheme::Light,
+            2 => slint::language::ColorScheme::Dark,
+            _ => slint::language::ColorScheme::Unknown,
+        };
+        for palette in [
+            self.desktop.global::<NativePalette>(),
+            self.widget.global::<NativePalette>(),
+            self.tray.global::<NativePalette>(),
+        ] {
+            palette.set_color_scheme(scheme);
+        }
+        self.sync_system_theme();
+        #[cfg(target_os = "linux")]
+        if let Some(handle) = self.linux_tray.borrow().as_ref() {
+            handle.update(move |tray| tray.set_theme(choice));
+        }
+    }
+
     fn display(&self) {
         let Reading { rates, status } = self.reading.get();
         let (download, download_unit) =
@@ -66,7 +128,7 @@ impl Presentation {
                     };
                     self.tray.set_rates_tip(tip.into());
                 }
-                return;
+                self.tray.global::<LiveReading>()
             }
         };
         view.set_download(download.into());
@@ -218,12 +280,28 @@ fn main() -> Result<(), slint::PlatformError> {
     app.tray.on_open_window(app.switch_callback(Mode::Desktop));
     app.tray.on_open_widget(app.switch_callback(Mode::Widget));
     app.tray.on_quit_app(quit);
+    app.desktop.on_quit_app(quit);
+    app.widget.on_quit_app(quit);
+    app.select_theme(preferences::load(), false);
+    for view in [
+        app.desktop.global::<Preferences>(),
+        app.widget.global::<Preferences>(),
+        app.tray.global::<Preferences>(),
+    ] {
+        let weak = Rc::downgrade(&app);
+        view.on_select_theme(move |choice| {
+            if let Some(app) = weak.upgrade() {
+                app.select_theme(choice, true);
+            }
+        });
+    }
 
     let weak = Rc::downgrade(&app);
     let mut sampler = Sampler::default();
     let timer = Timer::default();
     let mut update = move || {
         let Some(app) = weak.upgrade() else { return };
+        app.sync_system_theme();
         #[cfg(windows)]
         let result = windows_network::read_counters();
         #[cfg(target_os = "linux")]

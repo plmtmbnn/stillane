@@ -1,13 +1,14 @@
 use ksni::blocking::{Handle, TrayMethods};
-use ksni::menu::StandardItem;
+use ksni::menu::{CheckmarkItem, StandardItem, SubMenu};
 use ksni::{Icon, MenuItem, ToolTip, Tray};
 use slint::{PlatformError, Weak};
 
-use crate::{Reading, StillaneTray, rates};
+use crate::{Preferences, Reading, StillaneTray, rates};
 
 pub struct LinuxTray {
     icon: Icon,
     reading: Reading,
+    theme: i32,
     callbacks: Weak<StillaneTray>,
 }
 
@@ -28,6 +29,7 @@ impl LinuxTray {
                 data,
             },
             reading,
+            theme: callbacks.global::<Preferences>().get_theme_choice(),
             callbacks: callbacks.as_weak(),
         }
         .spawn()
@@ -36,6 +38,10 @@ impl LinuxTray {
 
     pub fn set_reading(&mut self, reading: Reading) {
         self.reading = reading;
+    }
+
+    pub fn set_theme(&mut self, theme: i32) {
+        self.theme = theme;
     }
 
     fn labels(&self) -> Vec<String> {
@@ -100,7 +106,6 @@ impl Tray for LinuxTray {
                 StillaneTray::invoke_open_window as fn(&StillaneTray),
             ),
             ("Show widget", StillaneTray::invoke_open_widget),
-            ("Quit", StillaneTray::invoke_quit_app),
         ] {
             items.push(
                 StandardItem {
@@ -115,6 +120,44 @@ impl Tray for LinuxTray {
                 .into(),
             );
         }
+        items.push(
+            SubMenu {
+                label: "Theme".into(),
+                submenu: ["System", "Light", "Dark"]
+                    .into_iter()
+                    .enumerate()
+                    .map(|(choice, label)| {
+                        CheckmarkItem {
+                            label: label.into(),
+                            checked: self.theme == choice as i32,
+                            activate: Box::new(move |tray: &mut Self| {
+                                let _ = tray.callbacks.upgrade_in_event_loop(move |tray| {
+                                    tray.global::<Preferences>()
+                                        .invoke_select_theme(choice as i32);
+                                });
+                            }),
+                            ..Default::default()
+                        }
+                        .into()
+                    })
+                    .collect(),
+                ..Default::default()
+            }
+            .into(),
+        );
+        items.push(MenuItem::Separator);
+        items.push(
+            StandardItem {
+                label: "Quit".into(),
+                activate: Box::new(|tray: &mut Self| {
+                    let _ = tray
+                        .callbacks
+                        .upgrade_in_event_loop(|tray| tray.invoke_quit_app());
+                }),
+                ..Default::default()
+            }
+            .into(),
+        );
         items
     }
 

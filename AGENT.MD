@@ -34,14 +34,14 @@ Each timer tick records one `Reading`. Only the active mode receives display upd
 - Desktop and Widget are native windows. Closing either requests event-loop shutdown. Widget movement uses native window controls. Windows exposes **Pin on top**. Ubuntu's Wayland session uses a movable Widget without pinning.
 - Windows uses Slint's tray. Assign the tray image before creating Widget, then allow the delayed registration before hiding windows.
 - Linux uses `ksni` directly so it can check registration before hiding either window. It leaves the current window open if registration fails and restores Desktop if the tray service stops. Ubuntu's AppIndicator menu shows the latest rates, plus **Open Stillane**, **Show widget**, and **Quit**. Hosts that render tooltips can also show the rates on hover.
-- The shared Slint theme borrows shadcn's bordered surfaces and compact corners. Mint and peach accents identify traffic direction beside the labels. Slint's standard controls retain keyboard focus and activation.
+- The shared Slint theme uses warm neutral surfaces, charcoal text, and one orange accent. Desktop has a continuous reading surface and charcoal mode dock; Widget has stacked rows and one menu button. Native title bars remain. System/Light/Dark preferences synchronize across component instances and persist through `src/preferences.rs`; native palette background resolves System mode. Authored buttons expose native accessibility actions, keyboard activation, pointer feedback, and visible focus.
 - Keep generated output and scratch work out of source control. Preserve current working-tree changes and check `git status --short` before editing. Use GitHub release assets for installer binaries.
 
 ## Verification and packaging
 
 From the repository root, run `cargo fmt --all --check`, `cargo test --release --locked`, and `cargo build --release --locked`. Use `ISCC.exe installer.iss` to package the release build. Confirm the source commit and installer version before attaching an asset to a release.
 
-On Ubuntu 26.04 x64, run `sh packaging/build-deb.sh`. The script builds the locked release binary and stages the launcher and icon in `dist/stillane_0.1.0_amd64.deb` for the current version. Check the tray menu, rate refresh, and recovery in a GNOME Wayland session. Measure memory after install with the release binary and record the process metric and environment.
+On Ubuntu 26.04 x64, run `sh packaging/build-deb.sh`. The script builds the locked release binary and includes the launcher and icon in `dist/stillane_<version>_amd64.deb`. Check the tray menu, rate refresh, and recovery in a GNOME Wayland session. Measure memory after install with the release binary and record the process metric and environment.
 
 For changes to display modes, verify Desktop and Widget round trips, tray registration and restoration, menu actions, pinning, and quit. Verify Narrator labels, status during startup and disconnects, light and dark contrast, display scaling, and monitor changes. For changes to sampling, compare rates with Windows counters during idle, traffic, adapter changes, and VPN use. Check sleep and wake for false spikes.
 

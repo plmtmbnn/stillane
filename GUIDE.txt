@@ -9,13 +9,20 @@ running a speed test or storing traffic history.
 
 Minimize the window to keep monitoring while the computer is awake.
 Select Widget to show both rates in a small window. Drag its title bar to
-move it. On Windows, select Pin on top to keep it above other windows.
-Choose Desktop to return to the full view.
+move it. Open Menu for Open Stillane, Move to tray, and Quit. On Windows,
+Menu also offers Pin on top to keep the widget above other windows.
 
 Select Tray to hide the window and keep sampling. On Windows, hover over
 the Stillane icon for rates. Look in the taskbar's hidden icons if needed.
 On Ubuntu, click the Stillane icon in the top bar to read the latest rates.
-The tray menu offers Open Stillane, Show widget, and Quit.
+Both platforms show rates in the native tray menu, alongside Open Stillane,
+Show widget, Theme, and Quit.
+
+Choose Menu, then Theme in either window, or Theme in the tray menu.
+System follows the desktop theme. Light and Dark override the app content.
+The choice is saved in the per-user configuration directory. If saving fails,
+the selected theme applies for this session and the window shows a message.
+Native title bars and tray menus retain their platform styling.
 
 Close either window to quit. Stillane takes a fresh reading after a long pause.
 
